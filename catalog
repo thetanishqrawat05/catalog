@@ -1,0 +1,49 @@
+const fs = require('fs');
+
+function baseToBigInt(value, base) {
+  base = BigInt(base);
+  let num = 0n;
+  value = value.toLowerCase();
+  const digits = '0123456789abcdefghijklmnopqrstuvwxyz';
+  for (let ch of value) {
+    const digit = BigInt(digits.indexOf(ch));
+    if (digit >= base) throw new Error(`Invalid digit '${ch}' for base ${base}`);
+    num = num * base + digit;
+  }
+  return num;
+}
+
+// Read from stdin
+const input = fs.readFileSync(0, 'utf-8');
+const data = JSON.parse(input);
+const k = data.keys.k;
+
+// Extract first k points
+const points = [];
+for (let i = 1; points.length < k; i++) {
+  const key = i.toString();
+  if (data[key]) {
+    const x = BigInt(i);
+    const y = baseToBigInt(data[key].value, data[key].base);
+    points.push({ x, y });
+  }
+}
+
+// Lagrange interpolation for P(0) with BigInt
+let constant = 0n;
+for (let i = 0; i < k; i++) {
+  const { x: xi, y: yi } = points[i];
+  let num = 1n;
+  let den = 1n;
+  for (let j = 0; j < k; j++) {
+    if (i === j) continue;
+    const { x: xj } = points[j];
+    num *= (0n - xj);  // (0 - xj)
+    den *= (xi - xj);  // (xi - xj)
+  }
+  // Since result is integer, num / den is exact; we add yi * (num / den)
+  const term = yi * num / den;  // BigInt division (truncates, but exact here)
+  constant += term;
+}
+
+console.log(constant.toString());
